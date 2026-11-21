@@ -115,12 +115,12 @@ button.slot:hover { border-color: var(--muted); }
 
 .move-row { position: relative; display: flex; }
 .move-row input { flex: 1; }
-.tooltip {
-  display: none; position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: 100%; max-width: 460px;
-  background: var(--raised); border: 1px solid var(--muted); border-radius: var(--radius); padding: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+.hover-card {
+  position: fixed; z-index: 100; width: min(460px, calc(100vw - 16px)); overflow: hidden; pointer-events: none;
+  background: var(--raised); border: 1px solid var(--muted); border-radius: var(--radius); padding: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); color: var(--text); font-size: 13px; text-align: left; white-space: normal;
 }
-.tooltip p { margin: 6px 0 0; }
-.move-row:hover .tooltip { display: block; }
+.hover-card p { margin: 6px 0 0; }
 .formula { display: block; font-family: 'JetBrains Mono', monospace; font-size: 12px; margin-top: 8px; color: var(--white); white-space: normal; }
 .mods { list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; }
 .mods li { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px solid var(--border); }
@@ -191,7 +191,7 @@ button.slot:hover { border-color: var(--muted); }
 .hp-bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
 .hp-bar div { height: 100%; background: var(--white); transition: width 0.4s; }
 .move-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.move-grid button { justify-content: space-between; display: flex; }
+.move-grid button { justify-content: space-between; display: flex; width: 100%; }
 .pick { position: relative; }
 .pick.picked { border-color: var(--white); color: var(--white); }
 .badge { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: var(--white); color: var(--bg); font-size: 11px; font-weight: 600; }
@@ -205,3 +205,9 @@ button.slot:hover { border-color: var(--muted); }
 .win-bar { position: relative; height: 8px; border-radius: 4px; background: var(--raised); }
 .win-bar .interval { position: absolute; top: 0; bottom: 0; background: var(--border); border-radius: 4px; }
 .win-bar .point { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--white); }
+[aria-invalid='true'] { border-color: var(--danger); }
+.slot .error { font-size: 11px; }
+.loading-card { gap: 14px; }
+.roster { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.roster > div { align-items: center; }
+@media (max-width: 900px) { .roster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

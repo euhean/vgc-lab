@@ -54,8 +54,8 @@ test('sign up, build a team, optimize a spread, compare it and share it', async 
   await test.step('hovering a move shows the damage formula', async () => {
     await page.getByLabel('Opponent team').selectOption({ label: 'Sun Offense (this team)' });
     await page.locator('button.slot', { hasText: 'Flutter Mane' }).click();
-    await page.locator('.move-row').first().hover();
-    const tooltip = page.locator('.move-row').first().locator('.tooltip');
+    await page.getByLabel('Move 1').hover();
+    const tooltip = page.getByRole('tooltip');
     await expect(tooltip.locator('.formula')).toContainText('= ');
     await expect(tooltip).toContainText('HP (');
     await page.getByRole('button', { name: 'Done' }).click();

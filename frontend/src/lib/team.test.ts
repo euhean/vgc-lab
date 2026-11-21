@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportTeam, newSet, parseTeam, setEv, setIv, totalEvs } from './team';
+import { exportTeam, newSet, parseTeam, setEv, setIv, setProblems, totalEvs } from './team';
 
 const PASTE = `Incineroar @ Sitrus Berry
 Ability: Intimidate
@@ -58,5 +58,17 @@ describe('species in a paste', () => {
     const { speciesInPaste } = await import('./paste');
     expect(speciesInPaste(PASTE)).toEqual(['Incineroar']);
     expect(speciesInPaste('')).toEqual([]);
+  });
+});
+
+describe('set legality', () => {
+  it('flags abilities and moves outside the species pool', async () => {
+    const garchomp = { ...newSet('Garchomp'), ability: 'Lightning Rod', moves: ['Earthquake', 'Psycho Cut'] };
+    expect(await setProblems(garchomp)).toEqual(["Garchomp can't have Lightning Rod", "Garchomp can't learn Psycho Cut"]);
+  });
+
+  it('accepts hidden abilities and learnable moves', async () => {
+    const garchomp = { ...newSet('Garchomp'), ability: 'Rough Skin', moves: ['Earthquake', 'Dragon Claw', 'Protect'] };
+    expect(await setProblems(garchomp)).toEqual([]);
   });
 });

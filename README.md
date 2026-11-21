@@ -15,8 +15,10 @@ other teams: speed order, damage between every move and every target, and type m
   text format, so they reload exactly as you left them and can be imported from or exported
   to Showdown.
 - **Pokédex**: search every Pokémon available in Scarlet/Violet by name and filter by type.
-- **Set editor**: ability, item, nature, Tera Type and moves (only moves the Pokémon can learn),
-  plus shiny, level, EVs and IVs with the final stats shown live.
+- **Set editor**: ability, item, nature, Tera Type and moves, plus shiny, level, EVs and IVs with
+  the final stats shown live. Only abilities the Pokémon has and moves it can learn in
+  Scarlet/Violet are accepted; an imported team with anything else is marked in red and can't be
+  saved until it's fixed.
 - **EV optimizer**: set the benchmarks a Pokémon must hit and get the spread that meets all of
   them with the fewest EVs, the way competitive players build spreads by hand:
   - outspeed or underspeed (Trick Room) a target, with Speed stages and Tailwind;
@@ -26,9 +28,10 @@ other teams: speed order, damage between every move and every target, and type m
   Items and abilities go through the damage calc (Assault Vest, Choice items, Booster Energy…),
   KO odds use every damage roll, and Focus Sash, Sturdy and Sitrus Berry are accounted for.
   It can compare every nature and lowers the Speed IV for Trick Room when needed.
-- **Move hover**: hovering a move shows the damage formula with the real numbers plugged in,
-  the modifiers that apply and the damage range against a chosen target. Status moves show
-  their effect instead.
+- **Hover details**: hovering a move shows the damage formula with the real numbers plugged in,
+  the modifiers that apply and the damage range against a chosen target; status moves show
+  their effect instead. Abilities, items and the moves in a battle show what they do. The
+  details are drawn on top of the page and placed where they fit, so they never get cut off.
 - **Team comparison**: singles or doubles, weather, terrain, Trick Room, Tailwind, screens,
   Helping Hand and Terastallization, with three views:
   - Speed: turn order for both teams.

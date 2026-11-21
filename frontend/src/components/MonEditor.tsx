@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { StatID } from '@pkmn/types';
 import { toCalcPokemon, type Conditions } from '../lib/battle';
-import { abilitiesOf, getSpecies, ITEMS, learnableMoves, NATURES, TYPES } from '../lib/dex';
+import { abilitiesOf, gen, getSpecies, ITEMS, learnableMoves, NATURES, TYPES } from '../lib/dex';
 import { MAX_TOTAL_EVS, setEv, setIv, STAT_LABELS, STATS, totalEvs, type PokemonSet } from '../lib/team';
 import EvOptimizer from './EvOptimizer';
-import MoveTooltip from './MoveTooltip';
+import { AbilityDetails, ItemDetails, MoveDetails } from './Details';
+import HoverCard from './HoverCard';
 import { Sprite, TypePill } from './Sprite';
 
 interface Props {
@@ -18,17 +19,20 @@ interface Props {
 
 export default function MonEditor({ set, targets, conditions, onChange, onRemove, onClose }: Props) {
   const [tab, setTab] = useState<'set' | 'training' | 'optimizer'>('set');
-  const [moves, setMoves] = useState<string[]>([]);
+  // Moves the species can learn; null while the learnset loads.
+  const [learnable, setLearnable] = useState<string[] | null>(null);
   const [targetIndex, setTargetIndex] = useState(0);
   const species = getSpecies(set.species);
   const target = targets[targetIndex] ?? null;
   const stats = toCalcPokemon(set, false).stats;
 
   useEffect(() => {
-    learnableMoves(getSpecies(set.species)).then(setMoves);
+    learnableMoves(getSpecies(set.species)).then(setLearnable);
   }, [set.species]);
 
   const update = (patch: Partial<PokemonSet>) => onChange({ ...set, ...patch });
+  const abilities = abilitiesOf(species);
+  const abilityAllowed = abilities.includes(set.ability);
   const setMove = (i: number, move: string) => {
     const next = [...set.moves];
     next[i] = move;
@@ -63,12 +67,19 @@ export default function MonEditor({ set, targets, conditions, onChange, onRemove
         {tab === 'set' && (
           <div className="form-grid">
             <label>Ability
-              <select value={set.ability} onChange={(e) => update({ ability: e.target.value })}>
-                {abilitiesOf(species).map((a) => <option key={a}>{a}</option>)}
-              </select>
+              <HoverCard card={abilityAllowed && <AbilityDetails ability={set.ability} />}>
+                <select value={set.ability} onChange={(e) => update({ ability: e.target.value })} aria-invalid={!abilityAllowed}>
+                  {/* An imported set may have an ability its species can't: show it, but only to replace it. */}
+                  {!abilityAllowed && <option value={set.ability} disabled>{set.ability || 'No ability'} (not available)</option>}
+                  {abilities.map((a) => <option key={a}>{a}</option>)}
+                </select>
+              </HoverCard>
+              {!abilityAllowed && <span className="error small">{species.name} can&apos;t have {set.ability || 'no ability'}.</span>}
             </label>
             <label>Item
-              <input list="items" value={set.item} onChange={(e) => update({ item: e.target.value })} placeholder="No item" />
+              <HoverCard card={gen.items.get(set.item) && <ItemDetails item={set.item} />}>
+                <input list="items" value={set.item} onChange={(e) => update({ item: e.target.value })} placeholder="No item" />
+              </HoverCard>
               <datalist id="items">{ITEMS.map((i) => <option key={i} value={i} />)}</datalist>
             </label>
             <label>Nature
@@ -96,12 +107,17 @@ export default function MonEditor({ set, targets, conditions, onChange, onRemove
                   </select>
                 </label>
               </div>
-              <datalist id="moves">{moves.map((m) => <option key={m} value={m} />)}</datalist>
+              <datalist id="moves">{learnable?.map((m) => <option key={m} value={m} />)}</datalist>
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="move-row">
-                  <input list="moves" value={set.moves[i] ?? ''} onChange={(e) => setMove(i, e.target.value)} placeholder={`Move ${i + 1}`} />
-                  {set.moves[i] && <MoveTooltip attacker={set} move={set.moves[i]} target={target} conditions={conditions} />}
-                </div>
+                <MoveInput
+                  key={i}
+                  index={i}
+                  value={set.moves[i] ?? ''}
+                  species={species.name}
+                  learnable={learnable}
+                  onCommit={(move) => setMove(i, move)}
+                  details={(move) => <MoveDetails attacker={set} move={move} target={target} conditions={conditions} />}
+                />
               ))}
             </div>
           </div>
@@ -144,6 +160,56 @@ export default function MonEditor({ set, targets, conditions, onChange, onRemove
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A move slot that only accepts moves the species can learn. Typing keeps a draft; the move is
+ * set once the text names a learnable move, and an unfinished or invalid draft is dropped when
+ * the field loses focus.
+ */
+function MoveInput({ index, value, species, learnable, onCommit, details }: {
+  index: number;
+  value: string;
+  species: string;
+  learnable: string[] | null;
+  onCommit: (move: string) => void;
+  details: (move: string) => ReactNode;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const find = (text: string) => learnable?.find((m) => m.toLowerCase() === text.trim().toLowerCase());
+  const text = draft ?? value;
+  // A saved move the species can't learn only comes from an imported paste.
+  const illegal = draft === null && value !== '' && learnable !== null && !find(value);
+  const unknown = draft !== null && draft.trim() !== '' && !find(draft);
+
+  const change = (next: string) => {
+    const move = find(next);
+    if (move || next.trim() === '') {
+      onCommit(move ?? '');
+      setDraft(null);
+    } else {
+      setDraft(next);
+    }
+  };
+
+  return (
+    <div className="stack tight">
+      <HoverCard className="move-row" card={draft === null && value && !illegal && details(value)}>
+        <input
+          list="moves"
+          value={text}
+          onChange={(e) => change(e.target.value)}
+          onBlur={() => setDraft(null)}
+          placeholder={learnable ? `Move ${index + 1}` : 'Loading moves…'}
+          disabled={learnable === null}
+          aria-label={`Move ${index + 1}`}
+          aria-invalid={illegal || unknown}
+        />
+      </HoverCard>
+      {illegal && <span className="error small">{species} can&apos;t learn {value}. Pick another move.</span>}
+      {unknown && <span className="muted small">Keep typing: only moves {species} can learn are accepted.</span>}
     </div>
   );
 }

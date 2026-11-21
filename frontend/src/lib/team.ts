@@ -1,6 +1,6 @@
 import { Team, Teams } from '@pkmn/sets';
 import type { PokemonSet, StatID, StatsTable } from '@pkmn/types';
-import { abilitiesOf, getSpecies } from './dex';
+import { abilitiesOf, gen, getSpecies, learnableMoves } from './dex';
 
 export type { PokemonSet, StatID, StatsTable };
 
@@ -76,4 +76,19 @@ export function setIv(ivs: StatsTable, stat: StatID, value: number): StatsTable 
 export function spreadText(set: PokemonSet): string {
   const parts = STATS.filter((s) => set.evs[s] > 0).map((s) => `${set.evs[s]} ${STAT_LABELS[s]}`);
   return parts.length ? parts.join(' / ') : 'No EVs';
+}
+
+/**
+ * What a set has that its species can't: an ability it doesn't have, or moves it can't learn
+ * in Scarlet/Violet. Sets built in the editor can't get these, but imported pastes can.
+ */
+export async function setProblems(set: PokemonSet): Promise<string[]> {
+  const species = getSpecies(set.species);
+  const problems: string[] = [];
+  if (!abilitiesOf(species).includes(set.ability)) problems.push(`${species.name} can't have ${set.ability || 'no ability'}`);
+  const learnable = new Set(await learnableMoves(species));
+  for (const move of set.moves) {
+    if (!learnable.has(gen.moves.get(move)?.name ?? move)) problems.push(`${species.name} can't learn ${move}`);
+  }
+  return problems;
 }

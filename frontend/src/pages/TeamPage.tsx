@@ -7,7 +7,7 @@ import MonEditor from '../components/MonEditor';
 import Pokedex from '../components/Pokedex';
 import SetCard from '../components/SetCard';
 import { DEFAULT_CONDITIONS, type Conditions } from '../lib/battle';
-import { exportTeam, MAX_TEAM_SIZE, newSet, parseTeam, type PokemonSet } from '../lib/team';
+import { exportTeam, MAX_TEAM_SIZE, newSet, parseTeam, setProblems, type PokemonSet } from '../lib/team';
 
 export default function TeamPage() {
   const id = Number(useParams().id);
@@ -22,6 +22,8 @@ export default function TeamPage() {
   const [comparing, setComparing] = useState(false);
   const [threats, setThreats] = useState(false);
   const [status, setStatus] = useState('');
+  // Abilities and moves each set's species can't have, as they come from imported pastes.
+  const [problems, setProblemsBySet] = useState<{ sets: PokemonSet[]; problems: string[][] } | null>(null);
   const [games, setGames] = useState(100);
   const [simulating, setSimulating] = useState(false);
   const [simulation, setSimulation] = useState<{ opponentId: number; result: Simulation } | null>(null);
@@ -34,6 +36,12 @@ export default function TeamPage() {
     }).catch((e: Error) => setStatus(e.message));
     api.listTeams().then(setAllTeams);
   }, [id]);
+
+  useEffect(() => {
+    Promise.all(sets.map(setProblems)).then((found) => setProblemsBySet({ sets, problems: found }));
+  }, [sets]);
+  const problemsOf = (i: number) => (problems?.sets === sets ? problems.problems[i] : []) ?? [];
+  const illegal = sets.some((_, i) => problemsOf(i).length > 0);
 
   const opponent = allTeams.find((t) => t.id === opponentId);
   // Comparing against this same team uses the live, unsaved sets.
@@ -101,9 +109,11 @@ export default function TeamPage() {
             <input className="title-input" value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} maxLength={64} />
           </div>
           <div className="row wrap">
-            <span className="muted small">{dirty ? 'Unsaved changes' : status}</span>
+            <span className={illegal ? 'error small' : 'muted small'}>
+              {illegal ? 'Fix the abilities and moves marked in red to save' : dirty ? 'Unsaved changes' : status}
+            </span>
             <button className="ghost" onClick={copyPaste} disabled={sets.length === 0}>Export</button>
-            <button onClick={save} disabled={!dirty || name.trim() === ''}>Save</button>
+            <button onClick={save} disabled={!dirty || name.trim() === '' || illegal}>Save</button>
           </div>
         </div>
 
@@ -112,6 +122,7 @@ export default function TeamPage() {
             set ? (
               <button key={i} className="card slot" onClick={() => setEditing(i)}>
                 <SetCard set={set} />
+                {problemsOf(i).map((p) => <span key={p} className="error">{p}</span>)}
               </button>
             ) : (
               <div key={i} className="card slot empty muted">Empty slot</div>
