@@ -4,6 +4,8 @@ import { Battle, type Pokemon } from '@pkmn/client';
 import { Protocol } from '@pkmn/protocol';
 import { ChoiceBuilder, LogFormatter } from '@pkmn/view';
 import { api, tokenStore } from '../api/client';
+import { MoveSummary } from '../components/Details';
+import HoverCard from '../components/HoverCard';
 import { Sprite } from '../components/Sprite';
 import { gens } from '../lib/dex';
 import { liveBattleUrl, moveChoice, targetLocations } from '../lib/live-battle';
@@ -58,7 +60,8 @@ export default function BattlePage() {
   const [view] = useState(() => new BattleView());
   const socket = useRef<WebSocket | null>(null);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  const [status, setStatus] = useState('Connecting…');
+  // Why the battle could not start or stopped; empty while all is well.
+  const [status, setStatus] = useState('');
   const [winner, setWinner] = useState<'p1' | 'p2' | null | undefined>(undefined);
   const logEnd = useRef<HTMLDivElement>(null);
 
@@ -72,7 +75,6 @@ export default function BattlePage() {
       socket.current = ws;
       ws.onopen = () => {
         ws!.send(JSON.stringify({ token: tokenStore.access(), team_id: Number(id), opponent_team_id: Number(opponentId) }));
-        setStatus('');
       };
       ws.onmessage = (event) => {
         const message = JSON.parse(event.data as string) as ServerMessage;
@@ -103,6 +105,10 @@ export default function BattlePage() {
 
   const { battle, request, builder, log, error } = view;
   const over = winner !== undefined;
+  const started = battle.turn > 0;
+  const previewing = !started && request?.requestType === 'team';
+  // Until the first turn there are no Pokémon on the field: say what is happening instead.
+  const loading = !started && !previewing && !over && !status;
 
   return (
     <div className="stack battle-page">
@@ -117,8 +123,24 @@ export default function BattlePage() {
 
       <div className="battle-grid">
         <section className="stack">
-          <Field label="Opponent" active={battle.p2.active} />
-          <Field label="You" active={battle.p1.active} />
+          {loading && (
+            <div className="card row loading-card" role="status" aria-live="polite">
+              <span className="spinner" aria-hidden="true" />
+              <div className="stack tight">
+                <strong>{log.length === 0 ? 'Starting the battle…' : 'Sending out the Pokémon…'}</strong>
+                {log.length === 0 && (
+                  <span className="muted small">Loading both teams. If the server was asleep, this can take up to a minute.</span>
+                )}
+              </div>
+            </div>
+          )}
+          {previewing && <Roster label="Opponent's team" team={battle.p2.team} />}
+          {started && (
+            <>
+              <Field label="Opponent" active={battle.p2.active} />
+              <Field label="You" active={battle.p1.active} />
+            </>
+          )}
 
           {over && (
             <div className="card stack result-banner" role="status">
@@ -132,13 +154,15 @@ export default function BattlePage() {
           {!over && error && <p className="error small">{error}</p>}
           {!over && request?.requestType === 'team' && <TeamPreview request={request} onChoose={send} />}
           {!over && builder && <Choices key={builder.request.rqid} battle={battle} builder={builder} onChange={rerender} onDone={send} />}
-          {!over && !request && battle.turn > 0 && <p className="muted">Waiting for the opponent…</p>}
+          {!over && !request && started && <p className="muted">Waiting for the opponent…</p>}
         </section>
 
-        <section className="card battle-log" aria-label="Battle log">
-          {log.map((line, i) => <LogLine key={i} line={line} />)}
-          <div ref={logEnd} />
-        </section>
+        {log.length > 0 && (
+          <section className="card battle-log" aria-label="Battle log">
+            {log.map((line, i) => <LogLine key={i} line={line} />)}
+            <div ref={logEnd} />
+          </section>
+        )}
       </div>
     </div>
   );
@@ -148,6 +172,23 @@ export default function BattlePage() {
 function LogLine({ line }: { line: string }) {
   if (line.startsWith('==')) return <p className="turn">{line.replace(/=/g, '').trim()}</p>;
   return <p>{line.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</p>;
+}
+
+/** Every Pokémon a side brought, shown at team preview. */
+function Roster({ label, team }: { label: string; team: Pokemon[] }) {
+  return (
+    <div className="card stack tight">
+      <span className="muted small">{label}</span>
+      <div className="roster">
+        {team.map((p, i) => (
+          <div key={i} className="stack tight center">
+            <Sprite species={p.speciesForme} size={64} />
+            <span className="small">{p.speciesForme}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Field({ label, active }: { label: string; active: (Pokemon | null)[] }) {
@@ -182,7 +223,9 @@ function TeamPreview({ request, onChoose }: { request: Protocol.TeamRequest; onC
   const [order, setOrder] = useState<number[]>([]);
   const team = request.side.pokemon;
   const size = Math.min(request.maxTeamSize ?? 4, team.length);
-  const toggle = (n: number) => setOrder(order.includes(n) ? order.filter((x) => x !== n) : order.length < size ? [...order, n] : order);
+  // From the latest state, so quick clicks in a row all count.
+  const toggle = (n: number) => setOrder((current) =>
+    current.includes(n) ? current.filter((x) => x !== n) : current.length < size ? [...current, n] : current);
   return (
     <div className="card stack">
       <strong>Choose {size} Pokémon to bring.{size > 2 ? ' The first two lead.' : ''}</strong>
@@ -238,10 +281,12 @@ function Choices({ battle, builder, onChange, onDone }: {
         <>
           <div className="move-grid">
             {moves.map((m, i) => (
-              <button key={m.id} className={move === i + 1 ? '' : 'ghost'} disabled={m.disabled}
-                onClick={() => (targetLocations(m.target, slot).length > 0 ? setMove(i + 1) : add(moveChoice(i + 1, null, tera)))}>
-                {m.name} <span className="muted small">{m.pp}/{m.maxpp}</span>
-              </button>
+              <HoverCard key={m.id} className="move-cell" card={<MoveSummary move={m.id} />}>
+                <button className={move === i + 1 ? '' : 'ghost'} disabled={m.disabled}
+                  onClick={() => (targetLocations(m.target, slot).length > 0 ? setMove(i + 1) : add(moveChoice(i + 1, null, tera)))}>
+                  {m.name} <span className="muted small">{m.pp}/{m.maxpp}</span>
+                </button>
+              </HoverCard>
             ))}
           </div>
           {active.canTerastallize && !builder.alreadyTera && (

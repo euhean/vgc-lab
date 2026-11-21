@@ -42,12 +42,14 @@ test('simulate a win rate and win a live battle against the AI', async ({ page }
 
   await test.step('live battle', async () => {
     await page.getByRole('link', { name: 'Battle' }).click();
-    await page.getByRole('button', { name: 'Incineroar' }).click();
-    await page.getByRole('button', { name: 'Flutter Mane' }).click();
+    // Wait for team preview: until then the team page, with its own Incineroar button, may still show.
+    await expect(page.getByText("Opponent's team")).toBeVisible();
+    await page.getByRole('button', { name: 'Incineroar', exact: true }).click();
+    await page.getByRole('button', { name: 'Flutter Mane', exact: true }).click();
     await page.getByRole('button', { name: 'Start battle' }).click();
 
     // Every move here needs a target: use the first move on the first target until the battle ends.
-    const result = page.getByRole('status');
+    const result = page.getByRole('status').filter({ hasText: /You won|You lost|Tie/ });
     const move = page.locator('.move-grid button:not([disabled])').first();
     for (let choices = 0; choices < 40; choices++) {
       await expect(move.or(result)).toBeVisible({ timeout: 15_000 });
