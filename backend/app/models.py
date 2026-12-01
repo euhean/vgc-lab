@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Dialect, Float, ForeignKey, Integer, String, Text, TypeDecorator, UniqueConstraint
+from sqlalchemy import JSON, Boolean, false, DateTime, Dialect, Float, ForeignKey, Integer, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -35,9 +35,20 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # Two-factor authentication with an authenticator app (TOTP). The secret is set when setup
+    # starts; logins only ask for a code once a first code has confirmed it (two_factor_enabled).
+    totp_secret: Mapped[str | None] = mapped_column(String(32), default=None)
+    two_factor_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # The last 30-second time step a code was accepted for, so each code works only once.
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, default=None)
 
     teams: Mapped[list["Team"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    recovery_codes: Mapped[list["RecoveryCode"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+    @property
+    def recovery_codes_left(self) -> int:
+        return len(self.recovery_codes)
 
 
 class Team(Base):
@@ -73,6 +84,22 @@ class RefreshToken(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="refresh_tokens")
+
+
+class RecoveryCode(Base):
+    """A single-use code to reset the password, or to log in without the authenticator app.
+
+    Like refresh tokens, only a SHA-256 hash is stored. A code is deleted once used.
+    """
+
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Looked up together with user_id, so codes only need to be unique per user.
+    code_hash: Mapped[str] = mapped_column(String(64))
+
+    user: Mapped[User] = relationship(back_populates="recovery_codes")
 
 
 class UsageReport(Base):

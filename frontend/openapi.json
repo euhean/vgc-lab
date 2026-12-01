@@ -52,13 +52,63 @@
           "auth"
         ],
         "summary": "Login",
-        "description": "Slows down password guessing: after too many failed attempts from one IP, answers 429.\n\nOnly failed attempts count, so retrying a correct login never locks anyone out.",
+        "description": "Checks the password. With two-factor authentication on, answers with a ticket for the code step.\n\nSlows down password guessing: after too many failed attempts from one IP, answers 429.\nOnly failed attempts count, so retrying a correct login never locks anyone out.",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Token"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TwoFactorChallenge"
+                    }
+                  ],
+                  "title": "Response Login Auth Login Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/2fa": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login Second Factor",
+        "description": "Second login step: a code from the authenticator app, or a recovery code, with the ticket.",
+        "operationId": "login_second_factor_auth_login_2fa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorLogin"
               }
             }
           },
@@ -86,6 +136,222 @@
             }
           }
         }
+      }
+    },
+    "/auth/recover": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Recover",
+        "description": "Forgotten password: sets a new one with a recovery code, and logs out every session.",
+        "operationId": "recover_auth_recover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery-codes": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Generate Recovery Codes",
+        "description": "New recovery codes, replacing the old ones. They are only shown this once.",
+        "operationId": "generate_recovery_codes_auth_recovery_codes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/2fa/setup": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Setup Two Factor",
+        "description": "Starts two-factor setup with a new secret. It only takes effect once confirmed with a code.",
+        "operationId": "setup_two_factor_auth_2fa_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/2fa/enable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Enable Two Factor",
+        "description": "Turns two-factor on once a code proves the app is set up, and issues new recovery codes.",
+        "operationId": "enable_two_factor_auth_2fa_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/2fa/disable": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Disable Two Factor",
+        "description": "Turns two-factor off with a current code or a recovery code. Remaining recovery codes stay valid.\n\nRate limited like logins, so a stolen session can't try every code to switch it off.",
+        "operationId": "disable_two_factor_auth_2fa_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/auth/refresh": {
@@ -695,6 +961,20 @@
   },
   "components": {
     "schemas": {
+      "CodeIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "CodeIn"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -726,6 +1006,63 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "PasswordConfirmation": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "PasswordConfirmation"
+      },
+      "RecoverRequest": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login",
+            "description": "Username or email"
+          },
+          "recovery_code": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Recovery Code"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "recovery_code",
+          "new_password"
+        ],
+        "title": "RecoverRequest"
+      },
+      "RecoveryCodesOut": {
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recovery Codes",
+            "description": "Shown once: only their hashes are stored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "title": "RecoveryCodesOut"
       },
       "RefreshRequest": {
         "properties": {
@@ -946,6 +1283,67 @@
         ],
         "title": "Token"
       },
+      "TwoFactorChallenge": {
+        "properties": {
+          "two_factor_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Two Factor Required",
+            "default": true
+          },
+          "ticket": {
+            "type": "string",
+            "title": "Ticket",
+            "description": "Short-lived proof of the password, for POST /auth/login/2fa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket"
+        ],
+        "title": "TwoFactorChallenge",
+        "description": "The password was right, but the account also needs a code: send it with the ticket."
+      },
+      "TwoFactorLogin": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "title": "Code",
+            "description": "6-digit code from the authenticator app, or a recovery code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "code"
+        ],
+        "title": "TwoFactorLogin"
+      },
+      "TwoFactorSetupOut": {
+        "properties": {
+          "secret": {
+            "type": "string",
+            "title": "Secret",
+            "description": "For typing into the app by hand"
+          },
+          "uri": {
+            "type": "string",
+            "title": "Uri",
+            "description": "otpauth:// link to show as a QR code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "secret",
+          "uri"
+        ],
+        "title": "TwoFactorSetupOut"
+      },
       "UsageEntry": {
         "properties": {
           "id": {
@@ -1134,13 +1532,23 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "two_factor_enabled": {
+            "type": "boolean",
+            "title": "Two Factor Enabled"
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "title": "Recovery Codes Left"
           }
         },
         "type": "object",
         "required": [
           "id",
           "username",
-          "email"
+          "email",
+          "two_factor_enabled",
+          "recovery_codes_left"
         ],
         "title": "UserOut"
       },

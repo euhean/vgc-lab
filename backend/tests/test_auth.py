@@ -8,7 +8,9 @@ USER = {"username": "misty", "email": "misty@example.com", "password": "starmie1
 def test_register_returns_user_without_password(client: TestClient) -> None:
     res = client.post("/auth/register", json=USER)
     assert res.status_code == 201
-    assert res.json() == {"id": 1, "username": "misty", "email": "misty@example.com"}
+    assert res.json() == {
+        "id": 1, "username": "misty", "email": "misty@example.com", "two_factor_enabled": False, "recovery_codes_left": 0,
+    }
 
 
 def test_register_rejects_duplicate_username_or_email(client: TestClient) -> None:
