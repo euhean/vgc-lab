@@ -4,11 +4,13 @@ import { AuthProvider, RequireAuth } from './auth';
 import { useAuth } from './auth-context';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import RecoverPage from './pages/RecoverPage';
 
 // The team pages need the Pokédex and damage calc data (several MB), so they load on demand.
 const TeamPage = lazy(() => import('./pages/TeamPage'));
 const SharedTeamPage = lazy(() => import('./pages/SharedTeamPage'));
 const BattlePage = lazy(() => import('./pages/BattlePage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 
 
 function Header() {
@@ -19,7 +21,7 @@ function Header() {
       <Link to="/" className="brand">VGC Lab</Link>
       {user ? (
         <div className="row">
-          <span className="muted">{user.username}</span>
+          <Link to="/account" className="muted" title="Account and security">{user.username}</Link>
           <button className="ghost" onClick={logout}>Log out</button>
         </div>
       ) : (
@@ -38,6 +40,8 @@ export default function App() {
           <Suspense fallback={<p className="muted center">Loading…</p>}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/recover" element={<RecoverPage />} />
+              <Route path="/account" element={<RequireAuth><AccountPage /></RequireAuth>} />
               <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
               <Route path="/teams/:id" element={<RequireAuth><TeamPage /></RequireAuth>} />
               <Route path="/teams/:id/battle/:opponentId" element={<RequireAuth><BattlePage /></RequireAuth>} />

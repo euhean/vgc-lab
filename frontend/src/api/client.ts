@@ -110,6 +110,14 @@ export const api = {
   login: (login: string, password: string) =>
     unwrap(client.POST('/auth/login', { body: { login, password } })),
   logout: (refresh_token: string) => unwrap(client.POST('/auth/logout', { body: { refresh_token } })),
+  loginSecondFactor: (ticket: string, code: string) =>
+    unwrap(client.POST('/auth/login/2fa', { body: { ticket, code } })),
+  recover: (login: string, recoveryCode: string, newPassword: string) =>
+    unwrap(client.POST('/auth/recover', { body: { login, recovery_code: recoveryCode, new_password: newPassword } })),
+  generateRecoveryCodes: (password: string) => unwrap(client.POST('/auth/recovery-codes', { body: { password } })),
+  setupTwoFactor: (password: string) => unwrap(client.POST('/auth/2fa/setup', { body: { password } })),
+  enableTwoFactor: (code: string) => unwrap(client.POST('/auth/2fa/enable', { body: { code } })),
+  disableTwoFactor: (code: string) => unwrap(client.POST('/auth/2fa/disable', { body: { code } })),
   me: () => unwrap(client.GET('/auth/me')),
   health: () => unwrap(client.GET('/health')),
   listTeams: () => unwrap(client.GET('/teams')),

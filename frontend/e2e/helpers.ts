@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function signUp(page: Page, prefix: string): Promise<void> {
+/** Signs up a new user and returns its username. */
+export async function signUp(page: Page, prefix: string): Promise<string> {
   const username = `${prefix}${Date.now()}`;
   await page.goto('/');
   await page.getByRole('button', { name: 'No account? Sign up' }).click();
@@ -9,6 +10,7 @@ export async function signUp(page: Page, prefix: string): Promise<void> {
   await page.getByLabel('Password').fill('pikachu123');
   await page.getByRole('button', { name: 'Sign up' }).click();
   await expect(page.getByRole('heading', { name: 'Your teams' })).toBeVisible();
+  return username;
 }
 
 /** Creates a team from a Showdown paste and opens it. */

@@ -211,3 +211,17 @@ button.slot:hover { border-color: var(--muted); }
 .roster { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .roster > div { align-items: center; }
 @media (max-width: 900px) { .roster { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Account */
+.account { max-width: 640px; margin: 0 auto; width: 100%; }
+.account h3 { margin: 0; font-size: 15px; }
+.badge-on { color: var(--white); font-weight: 600; }
+.setup-steps { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.qr-row { gap: 20px; align-items: center; }
+.qr { background: #fff; padding: 8px; border-radius: 8px; line-height: 0; }
+.secret { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--white); word-break: break-all; }
+.codes-card { border-color: var(--white); }
+.recovery-codes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 32px; }
+.recovery-codes code { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--white); }
+.auth a.center { align-self: center; }
+.account .card > button, .account .card > form button { align-self: flex-start; }

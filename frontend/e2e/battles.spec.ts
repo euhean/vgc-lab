@@ -41,7 +41,7 @@ test('simulate a win rate and win a live battle against the AI', async ({ page }
   });
 
   await test.step('live battle', async () => {
-    await page.getByRole('link', { name: 'Battle' }).click();
+    await page.getByRole('link', { name: 'Battle', exact: true }).click();
     // Wait for team preview: until then the team page, with its own Incineroar button, may still show.
     await expect(page.getByText("Opponent's team")).toBeVisible();
     await page.getByRole('button', { name: 'Incineroar', exact: true }).click();

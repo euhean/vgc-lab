@@ -22,9 +22,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (loginName: string, password: string) => {
-    tokenStore.set(await api.login(loginName, password));
+    const result = await api.login(loginName, password);
+    if ('ticket' in result) return { ticket: result.ticket };
+    tokenStore.set(result);
+    setUser(await api.me());
+    return null;
+  };
+
+  const completeLogin = async (ticket: string, code: string) => {
+    tokenStore.set(await api.loginSecondFactor(ticket, code));
     setUser(await api.me());
   };
+
+  const reloadUser = async () => setUser(await api.me());
 
   const logout = async () => {
     const refreshToken = tokenStore.refresh();
@@ -33,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, completeLogin, reloadUser, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function RequireAuth({ children }: { children: ReactNode }) {
