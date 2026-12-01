@@ -11,6 +11,9 @@ other teams: speed order, damage between every move and every target, and type m
 
 - **Accounts**: sign up with username, email and password. Short-lived JWT access tokens with
   rotating refresh tokens, and rate-limited login.
+- **Two-factor authentication and recovery codes**: optional 6-digit codes from an authenticator
+  app (TOTP), and single-use recovery codes to reset a forgotten password or log in without the
+  phone. No email service is needed.
 - **Teams**: create, rename, edit and delete teams. Teams are stored in Pokémon Showdown's
   text format, so they reload exactly as you left them and can be imported from or exported
   to Showdown.
@@ -230,6 +233,35 @@ margin = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
 Each battle's seed is drawn from one starting seed, so a run with a fixed seed is reproducible,
 which the tests rely on.
 
+## Two-factor authentication
+
+With two-factor on, logging in takes two steps. A correct password doesn't return tokens yet,
+but a **login ticket**: a JWT that lasts 5 minutes and is marked as a ticket, so it can't be used
+as an access token (nor an access token as a ticket). The ticket and a code then get the tokens:
+
+```
+POST /auth/login       {"login": "ash", "password": "…"}  → {"two_factor_required": true, "ticket": "…"}
+POST /auth/login/2fa   {"ticket": "…", "code": "492039"}  → {"access_token": "…", "refresh_token": "…"}
+```
+
+- **Codes are computed, not stored.** `accepted_totp_step` in `app/security.py` works out the
+  expected code for the current 30-second window, and the windows on either side for clocks that
+  drift, and compares in constant time.
+- **Each code works once.** The user's last accepted window is saved, and codes from it or
+  earlier are rejected, so a code seen over someone's shoulder can't be replayed.
+- **Recovery codes** (`K7QM-2XRD`, without look-alike characters such as 0 and O) are stored as
+  SHA-256 hashes, like refresh tokens, and deleted once used. They reset a forgotten password,
+  which also logs out every session, or replace the app's code at login.
+- **Sensitive changes ask for the password again**: starting the setup and creating recovery
+  codes. A stolen session alone can't lock the owner out or create codes to take over the account.
+  Turning two-factor off needs a current code.
+- **Every failed password, code or recovery attempt counts towards the same per-IP rate limit**,
+  so the million possible codes can't be tried one by one. Recovery answers the same for an
+  unknown user and a wrong code, so it can't be used to find out who has an account.
+
+Logging in or refreshing also deletes the user's expired refresh tokens, so the table only keeps
+live sessions. Revoked tokens that haven't expired stay, because reuse detection needs them.
+
 ## Changing the database or the API
 
 - **Database:** after changing a model in `backend/app/models.py`, create a migration with
@@ -258,6 +290,12 @@ which the tests rely on.
   already used one comes back, every session of that user is revoked, since it may have been
   stolen. They're kept in the browser's storage rather than an httpOnly cookie because the
   frontend and API live on different domains, where cross-site cookies are unreliable.
+- **Two-factor authentication without email.** Codes come from an authenticator app (TOTP,
+  RFC 6238), so the server stores one secret per user and never stores codes: it computes the
+  expected code from the secret and the clock. A forgotten password is reset with one of ten
+  single-use recovery codes instead of an emailed link, which keeps the app free of an email
+  provider and a domain to verify; the trade-off is that losing both the password and the codes
+  loses the account. See [Two-factor authentication](#two-factor-authentication).
 - **Login rate limit in memory.** Ten failed attempts per minute per IP, kept in the API process.
   Successful logins don't count, so retrying a correct password never locks anyone out. That
   fits the single instance this runs on; several instances would need a shared store like Redis.
