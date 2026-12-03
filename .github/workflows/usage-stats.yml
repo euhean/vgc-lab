@@ -19,11 +19,12 @@ jobs:
       # The app's settings require a JWT secret; the loader never signs tokens.
       JWT_SECRET: not-used-by-the-usage-loader
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
-      - run: python -m app.usage_stats --format gen9vgc2024regg --format gen9vgc2025regi --rating 1630
+      # Regulation I, the last official Scarlet/Violet format, under its 2026-season name on Smogon.
+      - run: python -m app.usage_stats --format gen9vgc2026regi --rating 1630

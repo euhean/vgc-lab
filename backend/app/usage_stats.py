@@ -8,7 +8,7 @@ the pipeline in three separate steps:
   transform  turn raw weights into shares and keep the most common entries
   load       replace that month's report in the database, in one transaction
 
-Run it with:  python -m app.usage_stats --format gen9vgc2024regg --rating 1630
+Run it with:  python -m app.usage_stats --format gen9vgc2026regi --rating 1630
 A scheduled GitHub Actions workflow (.github/workflows/usage-stats.yml) runs it monthly.
 """
 
@@ -34,6 +34,9 @@ KEEP = {"moves": 10, "items": 6, "abilities": 3, "spreads": 10, "tera_types": 6}
 KEEP_POKEMON = 100
 # How many months back to look for a format's newest report.
 MAX_MONTHS_BACK = 12
+# Months with fewer rated battles than this are skipped: once a format is replaced, its ladder
+# empties and a month can hold only a few dozen battles, too few to say what is popular.
+MIN_BATTLES = 1000
 
 # Smogon's chaos report keys for each list, and the keys stored in UsagePokemon.sets.
 LISTS = {"Moves": "moves", "Items": "items", "Abilities": "abilities", "Spreads": "spreads"}
@@ -89,12 +92,19 @@ def decode(raw: bytes) -> dict[str, Any]:
 
 
 def download_latest(fmt: str, rating: int) -> tuple[str, dict[str, Any]]:
-    """The newest month that has a report for the format, and that report."""
+    """The newest month with a report for the format from at least MIN_BATTLES battles, and that report."""
     for month in published_months()[:MAX_MONTHS_BACK]:
         raw = fetch(f"{STATS_URL}/{month}/chaos/{fmt}-{rating}.json")
-        if raw is not None:
-            return month, decode(raw)
-    raise RuntimeError(f"No {fmt}-{rating} report in the last {MAX_MONTHS_BACK} months")
+        if raw is None:
+            continue
+        chaos = decode(raw)
+        battles = chaos["info"]["number of battles"]
+        if battles >= MIN_BATTLES:
+            return month, chaos
+        print(f"Skipping {fmt} {month}: only {battles} battles")
+    raise RuntimeError(
+        f"No {fmt}-{rating} report with at least {MIN_BATTLES} battles in the last {MAX_MONTHS_BACK} months"
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -159,7 +169,7 @@ def load(db: Session, fmt: str, month: str, rating: int, report: Report) -> Usag
 
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(description="Load Smogon usage statistics into the database.")
-    parser.add_argument("--format", dest="formats", action="append", required=True, help="e.g. gen9vgc2024regg")
+    parser.add_argument("--format", dest="formats", action="append", required=True, help="e.g. gen9vgc2026regi")
     parser.add_argument("--rating", type=int, default=1630, help="Smogon's rating cutoff: 0, 1500, 1630 or 1760")
     parser.add_argument("--file", help="Load this chaos report instead of downloading it ('-' reads stdin)")
     parser.add_argument("--month", help="YYYY-MM of the report given with --file")

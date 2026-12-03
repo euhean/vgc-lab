@@ -44,10 +44,16 @@ def test_decode_reads_plain_and_gzipped_reports() -> None:
     assert usage_stats.decode(raw) == usage_stats.decode(gzip.compress(raw))
 
 
-def test_download_latest_falls_back_to_the_newest_month_with_the_format(monkeypatch: pytest.MonkeyPatch) -> None:
-    listing = b'<a href="2026-09/">2026-09/</a> <a href="2026-10/">2026-10/</a> <a href="2026-08/">2026-08/</a>'
+def test_download_latest_falls_back_to_the_newest_month_with_enough_battles(monkeypatch: pytest.MonkeyPatch) -> None:
+    listing = (
+        b'<a href="2026-09/">2026-09/</a> <a href="2026-10/">2026-10/</a> '
+        b'<a href="2026-11/">2026-11/</a> <a href="2026-08/">2026-08/</a>'
+    )
+    thin = chaos()
+    thin["info"]["number of battles"] = 79
     files = {
         f"{usage_stats.STATS_URL}/": listing,
+        f"{usage_stats.STATS_URL}/2026-11/chaos/gen9vgc2024regg-1630.json": json.dumps(thin).encode(),
         f"{usage_stats.STATS_URL}/2026-09/chaos/gen9vgc2024regg-1630.json": FIXTURE.read_bytes(),
     }
     requested = []
@@ -60,8 +66,9 @@ def test_download_latest_falls_back_to_the_newest_month_with_the_format(monkeypa
     month, report = usage_stats.download_latest("gen9vgc2024regg", 1630)
     assert month == "2026-09"
     assert report["info"]["number of battles"] == 52341
-    # Newest first: October has no report for the format, so September is used.
+    # Newest first: November has too few battles and October no report, so September is used.
     assert requested[1:] == [
+        f"{usage_stats.STATS_URL}/2026-11/chaos/gen9vgc2024regg-1630.json",
         f"{usage_stats.STATS_URL}/2026-10/chaos/gen9vgc2024regg-1630.json",
         f"{usage_stats.STATS_URL}/2026-09/chaos/gen9vgc2024regg-1630.json",
     ]

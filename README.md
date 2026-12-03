@@ -151,13 +151,15 @@ def transform(chaos: dict[str, Any]) -> Report:
 ```
 
 A scheduled GitHub Actions workflow (`.github/workflows/usage-stats.yml`) runs it a few times
-early each month, when Smogon publishes the previous month, for the last two Scarlet/Violet
-regulations (Reg G and Reg I). It needs the production database URL as a repository secret
-named `DATABASE_URL`, and can also be started by hand from the Actions tab.
+early each month, when Smogon publishes the previous month, for Regulation I, the last official
+Scarlet/Violet format (`gen9vgc2026regi` on Smogon). Months with fewer than 1,000 rated battles
+are skipped: once a format is replaced its ladder empties, and a month with a few dozen battles
+says nothing about what is popular. The job needs the production database URL as a repository
+secret named `DATABASE_URL`, and can also be started by hand from the Actions tab.
 
 ```bash
 cd backend
-python -m app.usage_stats --format gen9vgc2024regg --rating 1630      # download and load
+python -m app.usage_stats --format gen9vgc2026regi --rating 1630      # download and load
 python -m app.usage_stats --format gen9vgc2024regg --month 2026-10 \
   --file tests/fixtures/chaos-gen9vgc2024regg-1630.json               # load a file offline
 ```
