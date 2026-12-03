@@ -63,7 +63,7 @@ export default function MetaThreats({ team, conditions, onOpponentCreated, onClo
         {reports?.length === 0 && <p className="muted">No usage statistics have been loaded yet.</p>}
         {reports && reports.length > 0 && (
           <div className="row between wrap">
-            <label className="row inline">Usage statistics
+            <label className="row inline report-picker">Usage statistics
               <select value={reportId ?? ''} onChange={(e) => setReportId(Number(e.target.value))}>
                 {reports.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -99,12 +99,13 @@ export default function MetaThreats({ team, conditions, onOpponentCreated, onClo
                     <Fragment key={t.set.species}>
                       <tr className="clickable" onClick={() => setOpen(open === i ? null : i)}>
                         <th><span className="row inline"><Icon species={t.set.species} />#{t.rank} {t.set.species}</span></th>
-                        <td>{pct(t.usage * 100)}</td>
-                        <td>{pct(t.hitsYou)}</td>
-                        <td>{pct(t.youHit)}</td>
-                        <td>{t.ohkos} / {team.length}</td>
-                        <td>{t.outspeeds} / {team.length}</td>
-                        <td className={t.score > 0 ? 'threat-high' : 'muted'}>{t.score.toFixed(2)}</td>
+                        {/* data-label names each value when phones show the rows as cards */}
+                        <td data-label="Usage">{pct(t.usage * 100)}</td>
+                        <td data-label="Hits your team">{pct(t.hitsYou)}</td>
+                        <td data-label="You hit it">{pct(t.youHit)}</td>
+                        <td data-label="Can OHKO">{t.ohkos} / {team.length}</td>
+                        <td data-label="Outspeeds">{t.outspeeds} / {team.length}</td>
+                        <td data-label="Threat" className={t.score > 0 ? 'threat-high' : 'muted'}>{t.score.toFixed(2)}</td>
                       </tr>
                       {open === i && (
                         <tr className="detail">

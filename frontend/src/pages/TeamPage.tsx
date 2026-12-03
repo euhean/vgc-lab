@@ -104,7 +104,7 @@ export default function TeamPage() {
     <div className="team-layout">
       <section className="stack">
         <div className="row between wrap">
-          <div className="row">
+          <div className="row title-row">
             <Link to="/" className="ghost button">←</Link>
             <input className="title-input" value={name} onChange={(e) => { setName(e.target.value); setDirty(true); }} maxLength={64} />
           </div>

@@ -41,7 +41,7 @@ export default function HomePage() {
     <div className="stack">
       <form className="card stack" onSubmit={create}>
         <h2>New team</h2>
-        <div className="row">
+        <div className="row wrap new-team">
           <input placeholder="Team name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={64} />
           <button type="submit">Create</button>
           <button type="button" className="ghost" onClick={() => setShowImport(!showImport)}>

@@ -42,7 +42,7 @@ export default function MonEditor({ set, targets, conditions, onChange, onRemove
   return (
     <div className="overlay" onClick={onClose}>
       <div className="card modal stack" onClick={(e) => e.stopPropagation()}>
-        <div className="row between">
+        <div className="row between wrap">
           <div className="row">
             <Sprite species={set.species} shiny={set.shiny} />
             <div className="stack tight">

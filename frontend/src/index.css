@@ -163,7 +163,7 @@ button.slot:hover { border-color: var(--muted); }
 .summary td, .summary th { color: var(--muted); }
 
 @media (max-width: 900px) {
-  .team-layout { grid-template-columns: 1fr; }
+  .team-layout { grid-template-columns: minmax(0, 1fr); }
   .dex { position: static; max-height: 70vh; }
   .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: 1fr; }
@@ -225,3 +225,29 @@ button.slot:hover { border-color: var(--muted); }
 .recovery-codes code { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--white); }
 .auth a.center { align-self: center; }
 .account .card > button, .account .card > form button { align-self: flex-start; }
+
+/* Narrow screens */
+.title-row { flex: 1 1 240px; min-width: 0; }
+.title-input { flex: 1; width: 100%; min-width: 0; }
+.new-team input { flex: 1 1 220px; }
+.report-picker { flex-wrap: wrap; min-width: 0; }
+.report-picker select { max-width: 100%; }
+@media (max-width: 600px) {
+  .header { padding: 12px 16px; }
+  .main { padding: 16px; }
+  .overlay { padding: 12px 8px; }
+  .card { padding: 14px; }
+  /* Meta threats: one card per Pokémon instead of a seven-column table. */
+  .threats thead { display: none; }
+  .threats, .threats tbody { display: block; }
+  .threats tr.clickable { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+  .threats tr.clickable th { grid-column: 1 / -1; }
+  .threats tr.clickable td, .threats tr.clickable th { display: block; text-align: left; border: none; padding: 0; }
+  .threats tr.clickable td::before { content: attr(data-label); display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .threats tr.detail { display: block; }
+  .threats tr.detail td { display: block; }
+}
+.team-layout > * { min-width: 0; }
+/* A select is as wide as its longest option, such as a long team name: keep it inside its row. */
+select { max-width: 100%; }
+label.row { max-width: 100%; min-width: 0; flex-wrap: wrap; }
