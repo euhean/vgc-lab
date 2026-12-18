@@ -1,0 +1,31 @@
+name: Keep the API awake
+
+# Render stops a free web service after 15 minutes without requests, and the first visitor
+# afterwards waits about a minute. This opens the API's health check every 10 minutes in a
+# headless browser, which keeps it awake and wakes it again if Render has stopped it.
+# See .github/keep-alive/wake.mjs for why it needs a browser rather than a plain request.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .github/keep-alive
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: node wake.mjs https://vgc-lab-api.onrender.com/health

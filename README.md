@@ -1,7 +1,7 @@
 # VGC Lab
 
 **Live demo:** https://vgc-lab-taupe.vercel.app
-(The API sleeps when idle on the free tier; the first request can take up to a minute.)
+(The API runs on a free tier that stops it when idle; a scheduled job keeps it awake.)
 
 A team builder and damage calculator for Pokémon VGC (Scarlet/Violet, doubles at level 50).
 Create an account, build teams from the full Pokédex, save them, and compare them against
@@ -312,6 +312,12 @@ live sessions. Revoked tokens that haven't expired stay, because reuse detection
   don't need to know how Smogon weights its counts.
 - **Scheduled job in GitHub Actions.** The data changes once a month, so a scheduled workflow is
   enough; a worker or a queue would add infrastructure with nothing to do most of the time.
+- **A browser keeps the API awake.** Render stops a free service after 15 minutes without
+  requests and can restart it at any time; once stopped, it answers plain requests with a 503
+  and only starts again when its waking page runs in a browser. A scheduled workflow
+  (`.github/workflows/keep-alive.yml`) opens the health check in headless Chrome every 10
+  minutes, which keeps the API awake and wakes it if Render has stopped it. GitHub can run
+  scheduled jobs late, so after a restart the first visitor may still occasionally wait.
 - **The simulator runs in child processes, not a separate service.** Pokémon Showdown's
   simulator only exists in JavaScript. Running it as child processes of the API keeps one
   deployment and one place for authentication; the cost is Node in the API's Docker image.
