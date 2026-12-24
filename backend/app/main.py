@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 
 from app.config import settings
 from app.routers import auth, battles, meta, shared, teams
@@ -28,6 +30,12 @@ app.include_router(teams.router)
 app.include_router(shared.router)
 app.include_router(meta.router)
 app.include_router(battles.router)
+
+
+@app.exception_handler(DataError)
+def invalid_data(_request: Request, _error: DataError) -> JSONResponse:
+    """Values PostgreSQL can't store, such as NUL characters or huge ids: the request's fault, not a crash."""
+    return JSONResponse({"detail": "Invalid data"}, status.HTTP_422_UNPROCESSABLE_CONTENT)
 
 
 @app.get("/health")

@@ -13,12 +13,21 @@ from app.config import settings
 ALGORITHM = "HS256"
 
 
+# The most bcrypt can hash. It counts bytes, and letters like "à" take two.
+MAX_PASSWORD_BYTES = 72
+
+
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
+    encoded = password.encode()
+    return len(encoded) <= MAX_PASSWORD_BYTES and bcrypt.checkpw(encoded, password_hash.encode())
+
+
+# Checked when a login names an unknown user, so that it takes the same time. Matches no password.
+UNKNOWN_USER_HASH = hash_password(secrets.token_urlsafe(32))
 
 
 def _create_token(user_id: int, kind: str, lifetime: timedelta) -> str:

@@ -301,6 +301,8 @@ live sessions. Revoked tokens that haven't expired stay, because reuse detection
 - **Login rate limit in memory.** Ten failed attempts per minute per IP, kept in the API process.
   Successful logins don't count, so retrying a correct password never locks anyone out. That
   fits the single instance this runs on; several instances would need a shared store like Redis.
+  The IP comes from Cloudflare's `CF-Connecting-IP` header, which visitors can't forge, rather than
+  `X-Forwarded-For`, which they can.
 - **Team pages load on demand.** The Pokédex and calc data are several megabytes, so only the
   team pages load them. The first download went from 2.8 MB (612 KB gzipped) to 436 KB
   (137 KB gzipped).

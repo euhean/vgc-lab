@@ -24,6 +24,7 @@ from app.schemas import (
     UserOut,
 )
 from app.security import (
+    UNKNOWN_USER_HASH,
     accepted_totp_step,
     create_access_token,
     create_login_ticket,
@@ -45,7 +46,13 @@ login_limiter = RateLimiter(limit=settings.failed_logins_per_minute, window=60)
 
 
 def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    """The visitor's IP. Render sits behind Cloudflare, which always sets CF-Connecting-IP itself.
+
+    X-Forwarded-For isn't safe here: visitors can send their own, and so dodge the rate limit.
+    Without Cloudflare in front (locally), it's the address of the connection.
+    """
+    host = request.client.host if request.client else "unknown"
+    return request.headers.get("CF-Connecting-IP", host)
 
 
 def check_not_blocked(request: Request) -> str:
@@ -131,9 +138,14 @@ def replace_recovery_codes(db: DB, user: User) -> list[str]:
     return codes
 
 
-def require_password(user: User, password: str) -> None:
-    """Sensitive account changes ask for the password again, so a stolen session isn't enough."""
+def require_password(user: User, password: str, request: Request) -> None:
+    """Sensitive account changes ask for the password again, so a stolen session isn't enough.
+
+    Rate limited like logins, so a stolen session can't be used to guess the password either.
+    """
+    ip = check_not_blocked(request)
     if not verify_password(password, user.password_hash):
+        login_limiter.record(ip)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Wrong password")
 
 
@@ -146,7 +158,9 @@ def login(data: LoginRequest, db: DB, request: Request) -> Token | TwoFactorChal
     """
     ip = check_not_blocked(request)
     user = find_user(db, data.login)
-    if user is None or not verify_password(data.password, user.password_hash):
+    # Unknown users take as long as wrong passwords, so timing doesn't tell who has an account.
+    password_ok = verify_password(data.password, user.password_hash if user else UNKNOWN_USER_HASH)
+    if user is None or not password_ok:
         login_limiter.record(ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong username/email or password")
     if user.two_factor_enabled:
@@ -186,16 +200,20 @@ def recover(data: RecoverRequest, db: DB, request: Request) -> Response:
 
 
 @router.post("/recovery-codes", response_model=RecoveryCodesOut)
-def generate_recovery_codes(data: PasswordConfirmation, db: DB, user: CurrentUser) -> RecoveryCodesOut:
+def generate_recovery_codes(
+    data: PasswordConfirmation, db: DB, user: CurrentUser, request: Request
+) -> RecoveryCodesOut:
     """New recovery codes, replacing the old ones. They are only shown this once."""
-    require_password(user, data.password)
+    require_password(user, data.password, request)
     return RecoveryCodesOut(recovery_codes=replace_recovery_codes(db, user))
 
 
 @router.post("/2fa/setup", response_model=TwoFactorSetupOut)
-def setup_two_factor(data: PasswordConfirmation, db: DB, user: CurrentUser) -> TwoFactorSetupOut:
+def setup_two_factor(
+    data: PasswordConfirmation, db: DB, user: CurrentUser, request: Request
+) -> TwoFactorSetupOut:
     """Starts two-factor setup with a new secret. It only takes effect once confirmed with a code."""
-    require_password(user, data.password)
+    require_password(user, data.password, request)
     if user.two_factor_enabled:
         raise HTTPException(status.HTTP_409_CONFLICT, "Two-factor authentication is already on")
     user.totp_secret = new_totp_secret()

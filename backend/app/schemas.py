@@ -1,13 +1,25 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
+from pydantic_core import PydanticCustomError
+
+from app.security import MAX_PASSWORD_BYTES
+
+
+def check_password_bytes(password: str) -> str:
+    if len(password.encode()) > MAX_PASSWORD_BYTES:
+        raise PydanticCustomError("password_too_long", "The password is too long")
+    return password
+
+
+NewPassword = Annotated[str, Field(min_length=8, max_length=MAX_PASSWORD_BYTES), AfterValidator(check_password_bytes)]
 
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_]+$")
     email: EmailStr
-    password: str = Field(min_length=8, max_length=72)
+    password: NewPassword
 
 
 class LoginRequest(BaseModel):
@@ -67,7 +79,7 @@ class RecoveryCodesOut(BaseModel):
 class RecoverRequest(BaseModel):
     login: str = Field(description="Username or email")
     recovery_code: str = Field(max_length=32)
-    new_password: str = Field(min_length=8, max_length=72)
+    new_password: NewPassword
 
 
 class TeamIn(BaseModel):
