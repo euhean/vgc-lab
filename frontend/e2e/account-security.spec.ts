@@ -63,3 +63,14 @@ test('logging out takes effect at once, even if the server is slow', async ({ pa
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
   await expect(page.getByRole('link', { name: username })).toBeHidden();
 });
+
+test('a sleeping server delays the page but does not log the user out', async ({ page }) => {
+  const username = await signUp(page, 'sleep');
+  const api = 'http://localhost:8000/**';
+  await page.route(api, (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText('Waking up the server')).toBeVisible();
+  await page.unroute(api);
+  await expect(page.getByRole('link', { name: username })).toBeVisible();
+  await expect(page.getByText('Waking up the server')).toBeHidden();
+});

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, RequireAuth } from './auth';
 import { useAuth } from './auth-context';
+import ServerStatus from './components/ServerStatus';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RecoverPage from './pages/RecoverPage';
@@ -37,6 +38,7 @@ export default function App() {
       <AuthProvider>
         <Header />
         <main className="main">
+          <ServerStatus />
           <Suspense fallback={<p className="muted center">Loading…</p>}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />

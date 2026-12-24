@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { components, paths } from './schema';
+import { wakingFetch } from './wake';
 
 const API_URL: string = import.meta.env.VITE_API_URL;
 if (!API_URL) throw new Error('VITE_API_URL is not set');
@@ -38,9 +39,10 @@ export type TeamRecord = components['schemas']['TeamOut'];
 export type Simulation = components['schemas']['SimulationOut'];
 export type SharedTeam = components['schemas']['SharedTeamOut'];
 
-const client = createClient<paths>({ baseUrl: API_URL });
+const options = { baseUrl: API_URL, fetch: wakingFetch(`${API_URL}/health`) };
+const client = createClient<paths>(options);
 // Used only to refresh tokens, so refreshing never goes through the retry middleware below.
-const refreshClient = createClient<paths>({ baseUrl: API_URL });
+const refreshClient = createClient<paths>(options);
 
 let refreshing: Promise<boolean> | null = null;
 
@@ -49,12 +51,14 @@ function refreshTokens(): Promise<boolean> {
   refreshing ??= (async () => {
     const refresh_token = tokenStore.refresh();
     if (!refresh_token) return false;
-    const { data } = await refreshClient.POST('/auth/refresh', { body: { refresh_token } });
-    if (!data) {
+    const { data, response } = await refreshClient.POST('/auth/refresh', { body: { refresh_token } });
+    // Only a 401 means the session is over. Any other failure keeps it for the next try.
+    if (response.status === 401) {
       tokenStore.clear();
       sessionEvents.dispatchEvent(new Event('expired'));
       return false;
     }
+    if (!data) return false;
     tokenStore.set(data);
     return true;
   })().finally(() => {

@@ -11,7 +11,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tokenStore.refresh() === null) return;
     api.me()
       .then(setUser)
-      .catch(() => tokenStore.clear())
+      // An expired session is already cleared by the client. Other failures keep it: a reload tries again.
+      .catch(() => undefined)
       .finally(() => setLoading(false));
   }, []);
 

@@ -3,9 +3,6 @@ import { Link, Navigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../auth-context';
 
-/** After this long without an answer, explain that the free-tier API is waking up. */
-const SLOW_REQUEST_MS = 3000;
-
 export default function LoginPage() {
   const { user, login, completeLogin } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -17,22 +14,12 @@ export default function LoginPage() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
-  const [slow, setSlow] = useState(false);
 
   // The API sleeps when idle on the free tier. Waking it now means it is usually
   // ready by the time the form is filled in. The result itself is not needed.
   useEffect(() => {
     void api.health().catch(() => undefined);
   }, []);
-
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setTimeout(() => setSlow(true), SLOW_REQUEST_MS);
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [pending]);
 
   if (user) return <Navigate to="/" replace />;
 
@@ -99,11 +86,6 @@ export default function LoginPage() {
         {pending && <span className="spinner" aria-hidden="true" />}
         {pending ? pendingLabel : idleLabel}
       </button>
-      {slow && (
-        <p className="muted small" role="status">
-          Waking up the server. On the free hosting tier this can take up to a minute the first time.
-        </p>
-      )}
       <button type="button" className="ghost" disabled={pending} onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>
         {mode === 'login' ? 'No account? Sign up' : 'Have an account? Log in'}
       </button>
