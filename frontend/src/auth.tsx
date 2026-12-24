@@ -38,9 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     const refreshToken = tokenStore.refresh();
-    if (refreshToken) await api.logout(refreshToken);
+    // Close the session here first: a slow or unreachable server must not keep the user logged in.
     tokenStore.clear();
     setUser(null);
+    if (refreshToken) await api.logout(refreshToken);
   };
 
   return <AuthContext.Provider value={{ user, loading, login, completeLogin, reloadUser, logout }}>{children}</AuthContext.Provider>;
